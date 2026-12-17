@@ -1,3 +1,5 @@
+import java.io.FileInputStream
+import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -7,6 +9,24 @@ plugins {
 android {
     namespace = "com.mcmovil.care"
     compileSdk = 37
+    // Lee las claves de firma desde keystore.properties (archivo que NO se sube a GitHub)
+    val archivoClaves = rootProject.file("keystore.properties")
+    val claves = Properties()
+    if (archivoClaves.exists()) {
+        claves.load(FileInputStream(archivoClaves))
+    }
+
+    signingConfigs {
+        create("release") {
+            if (archivoClaves.exists()) {
+                storeFile = rootProject.file(claves.getProperty("storeFile"))
+                storePassword = claves.getProperty("storePassword")
+                keyAlias = claves.getProperty("keyAlias")
+                keyPassword = claves.getProperty("keyPassword")
+            }
+        }
+    }
+
 
     defaultConfig {
         applicationId = "com.mcmovil.care"
@@ -24,6 +44,16 @@ android {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            isMinifyEnabled = false
+            // Solo se firma si existe keystore.properties
+            if (archivoClaves.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+
         }
     }
     compileOptions {
